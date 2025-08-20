@@ -1,0 +1,43 @@
+services:
+
+  cacti-mariadb:
+    image: mariadb:12
+    container_name: cacti-mariadb
+    hostname: cacti-mariadb.local
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ./data-mariadb:/var/lib/mysql
+      - ./my.cnf:/etc/mysql/conf.d/my.cnf:ro
+    networks:
+      - cacti
+    environment:
+      MARIADB_ROOT_PASSWORD: my-secret-pw
+      MARIADB_ROOT_HOST: '%'
+      MARIADB_DATABASE: cacti
+      MARIADB_USER: cacti
+      MARIADB_PASSWORD: cacti-pw
+    restart: unless-stopped
+
+  cacti:
+    build: .
+    container_name: cacti
+    hostname: cacti.local
+    depends_on:
+      - cacti-mariadb
+    networks:
+      - cacti
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - ./cacti-www:/var/www/html
+    ports:
+      - "0.0.0.0:80:80"
+    environment:
+      DB_ADDRESS: cacti-mariadb
+      DB_ROOT_PASS: my-secret-pw
+      DB_NAME: cacti
+      DB_USER: cacti
+      DB_PASS: cacti-pw
+    restart: unless-stopped
+
+networks:
+  cacti:
